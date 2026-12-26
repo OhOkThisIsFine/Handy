@@ -207,6 +207,7 @@ enum Effect {
 /// Commands processed sequentially by the coordinator thread.
 enum Command {
     Input(InputEvent),
+    Background { token: String, start: bool },
     Cancel { recording_was_active: bool },
     ProcessingFinished,
 }
@@ -287,6 +288,21 @@ impl CoordinatorState {
     /// A recording is running and outlives its key (a tap, or toggle mode).
     fn is_recording_locked(&self) -> bool {
         matches!(self.stage, Stage::Recording(_)) && self.hold.as_ref().is_some_and(|h| h.locked)
+    }
+
+    // External background recording is explicitly started/stopped, never
+    // toggle-parity driven or queued behind an unrelated recording.
+    fn on_background_input(&mut self, token: String, start: bool, now: Instant) -> Option<Effect> {
+        let binding_id = crate::background_route::binding(&token)?;
+        match (&self.stage, start) {
+            (Stage::Idle, true) => {
+                Some(self.begin_recording(binding_id, "CLI-background".to_string(), now, true))
+            }
+            (Stage::Recording(active), false) if active == &binding_id => {
+                Some(self.begin_processing(binding_id, "CLI-background".to_string()))
+            }
+            _ => None,
+        }
     }
 
     fn on_input(&mut self, input: InputEvent, now: Instant) -> Option<Effect> {
@@ -623,6 +639,13 @@ impl TranscriptionCoordinator {
                                 run_effect(&app, &mut state, effect);
                             }
                         }
+                        Command::Background { token, start } => {
+                            if let Some(effect) =
+                                state.on_background_input(token, start, Instant::now())
+                            {
+                                run_effect(&app, &mut state, effect);
+                            }
+                        }
                         Command::Cancel {
                             recording_was_active,
                         } => {
@@ -685,6 +708,12 @@ impl TranscriptionCoordinator {
             Duration::ZERO,
             true,
         );
+    }
+
+    pub fn send_background_input(&self, token: String, start: bool) {
+        if self.tx.send(Command::Background { token, start }).is_err() {
+            warn!("Transcription coordinator channel closed");
+        }
     }
 
     fn send(
@@ -757,7 +786,12 @@ fn run_effect(app: &AppHandle, state: &mut CoordinatorState, effect: Effect) {
 /// Execute a start effect; returns whether recording actually began, so the
 /// state machine can roll back its optimistic transition on failure.
 fn start(app: &AppHandle, binding_id: &str, hotkey_string: &str) -> bool {
-    let Some(action) = ACTION_MAP.get(binding_id) else {
+    let action_id = if crate::background_route::token_from_binding(binding_id).is_some() {
+        "transcribe_background"
+    } else {
+        binding_id
+    };
+    let Some(action) = ACTION_MAP.get(action_id) else {
         warn!("No action in ACTION_MAP for '{binding_id}'");
         return false;
     };
@@ -772,7 +806,12 @@ fn start(app: &AppHandle, binding_id: &str, hotkey_string: &str) -> bool {
 }
 
 fn stop(app: &AppHandle, binding_id: &str, hotkey_string: &str) {
-    let Some(action) = ACTION_MAP.get(binding_id) else {
+    let action_id = if crate::background_route::token_from_binding(binding_id).is_some() {
+        "transcribe_background"
+    } else {
+        binding_id
+    };
+    let Some(action) = ACTION_MAP.get(action_id) else {
         warn!("No action in ACTION_MAP for '{binding_id}'");
         return;
     };
@@ -782,6 +821,40 @@ fn stop(app: &AppHandle, binding_id: &str, hotkey_string: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn background_lifecycle_is_explicit_and_token_bound() {
+        let mut state = CoordinatorState::new();
+        let a = "0123456789abcdef0123456789abcdef".to_string();
+        let b = "fedcba9876543210fedcba9876543210".to_string();
+        let now = Instant::now();
+        assert!(state.on_background_input(a.clone(), false, now).is_none());
+        assert!(matches!(
+            state.on_background_input(a.clone(), true, now),
+            Some(Effect::Start { .. })
+        ));
+        assert!(state.on_background_input(a.clone(), true, now).is_none());
+        assert!(state.on_background_input(b.clone(), false, now).is_none());
+        assert!(matches!(
+            state.on_background_input(a, false, now),
+            Some(Effect::Stop { .. })
+        ));
+        assert!(state.on_background_input(b, true, now).is_none()); // no busy queue
+        assert!(state.on_processing_finished().is_none());
+    }
+
+    #[test]
+    fn background_cannot_stop_manual_recording() {
+        let mut state = CoordinatorState::new();
+        let now = Instant::now();
+        state.begin_recording("transcribe".to_string(), "manual".to_string(), now, false);
+        let token = "0123456789abcdef0123456789abcdef".to_string();
+        assert!(state
+            .on_background_input(token.clone(), true, now)
+            .is_none());
+        assert!(state.on_background_input(token, false, now).is_none());
+        assert!(matches!(state.stage, Stage::Recording(ref id) if id == "transcribe"));
+    }
 
     #[test]
     fn push_to_talk_release_while_recording_defers_release() {

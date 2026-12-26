@@ -4,6 +4,7 @@ mod apple_intelligence;
 mod audio_feedback;
 pub mod audio_toolkit;
 mod autostart;
+mod background_route;
 mod catalog;
 mod chinese_script;
 pub mod cli;
@@ -662,7 +663,14 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run(cli_args: CliArgs) {
+pub fn run(mut cli_args: CliArgs) {
+    // A cold-launch background request must not steal focus, start recording,
+    // or modify any persisted settings.
+    if cli_args.start_background_transcription.is_some()
+        || cli_args.stop_background_transcription.is_some()
+    {
+        cli_args.start_hidden = true;
+    }
     // Avoid ggml-metal residency-set teardown assertions when a native engine
     // outlives the Tauri shutdown sequence (#1902). This must happen before
     // transcribe-cpp initializes its Metal device. Advanced users can restore
@@ -914,7 +922,16 @@ pub fn run(cli_args: CliArgs) {
     // instance instead.
     if !headless_mode {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            if args.iter().any(|a| a == "--toggle-transcription") {
+            if let Some(request) = background_route::parse_forwarded(&args) {
+                match request {
+                    Ok((token, start)) => {
+                        if let Some(coordinator) = app.try_state::<TranscriptionCoordinator>() {
+                            coordinator.send_background_input(token, start);
+                        }
+                    }
+                    Err(err) => log::warn!("Ignoring malformed background request: {err}"),
+                }
+            } else if args.iter().any(|a| a == "--toggle-transcription") {
                 signal_handle::send_transcription_input(app, "transcribe", "CLI");
             } else if args.iter().any(|a| a == "--toggle-post-process") {
                 signal_handle::send_transcription_input(app, "transcribe_with_post_process", "CLI");
@@ -1143,7 +1160,13 @@ pub fn run(cli_args: CliArgs) {
 
             // Handy wasn't running, so no single-instance callback handles this flag; do it here (#2554).
             // Must stay at the end of setup(): recording starts immediately and needs the managers, tray and overlay.
-            if cli_args.toggle_transcription {
+            if cli_args.start_background_transcription.is_some()
+                || cli_args.stop_background_transcription.is_some()
+            {
+                // A background capture belongs to an already-running app.
+                // Do not start an unbound recording on cold launch.
+                log::warn!("Background transcription requires an already-running Handy instance");
+            } else if cli_args.toggle_transcription {
                 signal_handle::send_transcription_input(&app_handle, "transcribe", "CLI");
             } else if cli_args.toggle_post_process {
                 signal_handle::send_transcription_input(

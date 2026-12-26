@@ -17,6 +17,18 @@ pub struct CliArgs {
     #[arg(long)]
     pub toggle_transcription: bool,
 
+    /// Start a specifically captured external background dictation.
+    #[arg(long, value_name = "TOKEN", value_parser = crate::background_route::parse_token,
+          conflicts_with_all = ["stop_background_transcription", "toggle_transcription",
+                                "toggle_post_process", "cancel", "transcribe_file"])]
+    pub start_background_transcription: Option<String>,
+
+    /// Stop only the matching captured background dictation.
+    #[arg(long, value_name = "TOKEN", value_parser = crate::background_route::parse_token,
+          conflicts_with_all = ["start_background_transcription", "toggle_transcription",
+                                "toggle_post_process", "cancel", "transcribe_file"])]
+    pub stop_background_transcription: Option<String>,
+
     /// Toggle transcription with post-processing on/off (sent to the running
     /// instance, or starts recording once Handy has launched)
     #[arg(long)]

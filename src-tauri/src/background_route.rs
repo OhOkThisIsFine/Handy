@@ -1,0 +1,176 @@
+//! Explicit caller-owned background transcription route. No global paste setting.
+use std::process::Stdio;
+use std::time::Duration;
+use tauri::AppHandle;
+use tokio::io::AsyncWriteExt;
+use tokio::process::Command;
+
+const PREFIX: &str = "transcribe_background:";
+const START: &str = "--start-background-transcription";
+const STOP: &str = "--stop-background-transcription";
+
+pub fn parse_token(token: &str) -> Result<String, String> {
+    if token.len() == 32 && token.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Ok(token.to_ascii_lowercase())
+    } else {
+        Err("a 32-digit hexadecimal capture token is required".into())
+    }
+}
+
+pub fn binding(token: &str) -> Option<String> {
+    parse_token(token)
+        .ok()
+        .map(|token| format!("{PREFIX}{token}"))
+}
+
+pub fn token_from_binding(id: &str) -> Option<&str> {
+    let token = id.strip_prefix(PREFIX)?;
+    parse_token(token).ok()?;
+    Some(token)
+}
+
+/// Single-instance callback receives argv, not the original parsed CliArgs.
+/// Recognize both separated and equals form, and reject ambiguous commands.
+pub fn parse_forwarded(args: &[String]) -> Option<Result<(String, bool), String>> {
+    let mut found = None;
+    for (index, arg) in args.iter().enumerate() {
+        for (flag, start) in [(START, true), (STOP, false)] {
+            let token = if arg == flag {
+                args.get(index + 1).map(String::as_str)
+            } else if let Some(value) = arg.strip_prefix(flag).and_then(|v| v.strip_prefix('=')) {
+                Some(value)
+            } else {
+                continue;
+            };
+            if found.is_some() {
+                return Some(Err("only one background command is permitted".into()));
+            }
+            found = Some(
+                token
+                    .ok_or_else(|| "missing capture token".to_string())
+                    .and_then(parse_token)
+                    .map(|token| (token, start)),
+            );
+        }
+    }
+    if found.is_some()
+        && args.iter().any(|a| {
+            matches!(
+                a.as_str(),
+                "--toggle-transcription"
+                    | "--toggle-post-process"
+                    | "--cancel"
+                    | "--transcribe-file"
+                    | "-f"
+            )
+        })
+    {
+        return Some(Err(
+            "background command cannot be combined with a normal recording command".into(),
+        ));
+    }
+    found
+}
+
+/// The trusted local helper must own a one-use pipe for this precise token.
+/// The transcript is transferred through stdin; no shell interpolation or log.
+/// No fallback to native paste (including native Enter) is performed here.
+pub async fn deliver(
+    app: &AppHandle,
+    token: &str,
+    text: &str,
+) -> Result<crate::utils::PasteOutcome, String> {
+    let token = parse_token(token)?;
+    let dir = crate::portable::app_data_dir(app)
+        .map_err(|_| "Background route unavailable".to_string())?;
+    let name = if cfg!(windows) {
+        "background-paste.exe"
+    } else {
+        "background-paste"
+    };
+    let helper = dir.join("hooks").join(name);
+    if !helper.is_file() {
+        return Err("Background capture helper is not configured".into());
+    }
+    let mut child = Command::new(&helper)
+        .arg("--deliver-session")
+        .arg(token)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|_| "Could not launch background capture helper".to_string())?;
+    let mut input = child
+        .stdin
+        .take()
+        .ok_or_else(|| "Background input unavailable".to_string())?;
+    let outcome = tokio::time::timeout(Duration::from_secs(5), async move {
+        input.write_all(text.as_bytes()).await?;
+        drop(input);
+        child.wait().await
+    })
+    .await
+    .map_err(|_| "Background delivery timed out".to_string())?
+    .map_err(|_| "Background delivery failed".to_string())?;
+    if outcome.success() {
+        Ok(crate::utils::PasteOutcome::Pasted)
+    } else {
+        Err("Background target unavailable; native paste intentionally skipped".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn forwarded_commands_are_explicit() {
+        let token = "0123456789abcdef0123456789abcdef";
+        let args = |parts: &[&str]| parts.iter().map(|v| v.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            parse_forwarded(&args(&["handy", START, token]))
+                .unwrap()
+                .unwrap(),
+            (token.to_string(), true)
+        );
+        assert_eq!(
+            parse_forwarded(&args(&["handy", STOP, token]))
+                .unwrap()
+                .unwrap(),
+            (token.to_string(), false)
+        );
+        assert!(
+            parse_forwarded(&args(&["handy", START, token, "--toggle-transcription"]))
+                .unwrap()
+                .is_err()
+        );
+        assert!(
+            parse_forwarded(&args(&["handy", START, token, STOP, token]))
+                .unwrap()
+                .is_err()
+        );
+        assert!(parse_forwarded(&args(&["handy", START, "bad"]))
+            .unwrap()
+            .is_err());
+        assert!(parse_forwarded(&args(&["handy", "--toggle-transcription"])).is_none());
+        assert_eq!(
+            parse_forwarded(&vec!["handy".to_string(), format!("{STOP}={token}")])
+                .unwrap()
+                .unwrap(),
+            (token.to_string(), false)
+        );
+    }
+
+    #[test]
+    fn binding_and_token_validation() {
+        let token = "0123456789ABCDEF0123456789ABCDEF";
+        let id = binding(token).unwrap();
+        assert_eq!(
+            token_from_binding(&id),
+            Some("0123456789abcdef0123456789abcdef")
+        );
+        assert!(binding("bad").is_none());
+        assert!(token_from_binding("transcribe").is_none());
+    }
+}

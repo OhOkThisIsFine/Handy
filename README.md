@@ -128,6 +128,36 @@ This runs Handy with no window and no tray icon; control it with your shortcut o
 > /Applications/Handy.app/Contents/MacOS/Handy --toggle-transcription
 > ```
 
+### Recording-scoped external output
+
+External controllers may capture a target independently (for example, a voice
+wake-word tool or other automation) and start/stop a specific recording in an
+already-running Handy instance using a fresh 32-digit hexadecimal token:
+
+```bash
+handy --start-background-transcription 0123456789abcdef0123456789abcdef
+handy --stop-background-transcription 0123456789abcdef0123456789abcdef
+```
+
+Start is ignored while another recording or transcription is active. Stop only
+affects the recording with that token; a stop received before a matching start
+does not start recording, and these commands never queue another recording.
+A cold launch does not begin background recording.
+
+The controller must supply a trusted executable at `hooks/background-paste.exe`
+on Windows or `hooks/background-paste` on macOS/Linux, in Handy's app data
+directory. Handy invokes it as `background-paste --deliver-session TOKEN`, writes
+the final UTF-8 transcription to stdin, and waits up to five seconds. The helper
+is responsible for validating the captured target and consuming the token once;
+it returns exit status zero only for successful delivery.
+
+Only this recording uses the external route; manual keyboard shortcuts and the
+normal toggle CLI retain their configured paste method and auto-submit setting.
+If the external helper is absent, fails, or times out, Handy reports paste
+failure rather than inserting text into whichever window is currently focused.
+The helper, not Handy, decides how to deliver or submit to the captured target.
+No target-capture implementation is bundled.
+
 ### Transcription hook
 
 Advanced users on macOS and Linux can rewrite text right before Handy pastes it. Put an executable at `hooks/transcription` in Handy's app data folder (`~/Library/Application Support/com.pais.handy/` on macOS, `~/.local/share/com.pais.handy/` on Linux). Handy writes the text to its stdin, after any LLM post-processing, and pastes its stdout. One trailing newline is removed, and empty output pastes nothing. If the hook fails or runs longer than 30 seconds, the original text is pasted.
