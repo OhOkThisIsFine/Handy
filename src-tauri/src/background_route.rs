@@ -1,9 +1,14 @@
 //! Explicit caller-owned background transcription route. No global paste setting.
-use std::process::Stdio;
-use std::time::Duration;
 use tauri::AppHandle;
-use tokio::io::AsyncWriteExt;
-use tokio::process::Command;
+
+#[cfg(windows)]
+mod windows_pipe;
+
+#[cfg(not(windows))]
+use {
+    std::{process::Stdio, time::Duration},
+    tokio::{io::AsyncWriteExt, process::Command},
+};
 
 const PREFIX: &str = "transcribe_background:";
 const START: &str = "--start-background-transcription";
@@ -72,23 +77,43 @@ pub fn parse_forwarded(args: &[String]) -> Option<Result<(String, bool), String>
     found
 }
 
-/// The trusted local helper must own a one-use pipe for this precise token.
-/// The transcript is transferred through stdin; no shell interpolation or log.
-/// No fallback to native paste (including native Enter) is performed here.
+/// Deliver only to the recording's explicitly selected external route.
+/// Windows never executes a helper in user-writable app data, even when
+/// Handy runs elevated. Other platforms use the existing executable-hook
+/// convention. Failure must not fall back to native paste or native Enter.
 pub async fn deliver(
     app: &AppHandle,
     token: &str,
     text: &str,
 ) -> Result<crate::utils::PasteOutcome, String> {
     let token = parse_token(token)?;
+    #[cfg(windows)]
+    {
+        let _ = app;
+        windows_pipe::deliver(&token, text).await?;
+        Ok(crate::utils::PasteOutcome::Pasted)
+    }
+    #[cfg(not(windows))]
+    {
+        deliver_to_helper(app, &token, text).await
+    }
+}
+
+#[cfg(not(windows))]
+async fn deliver_to_helper(
+    app: &AppHandle,
+    token: &str,
+    text: &str,
+) -> Result<crate::utils::PasteOutcome, String> {
+    // Do not launch a user-configurable executable as root or from a
+    // setuid installation. Windows uses direct local IPC instead.
+    #[cfg(unix)]
+    if unsafe { libc::geteuid() == 0 || libc::geteuid() != libc::getuid() } {
+        return Err("External background helper unavailable with elevated privileges".into());
+    }
     let dir = crate::portable::app_data_dir(app)
         .map_err(|_| "Background route unavailable".to_string())?;
-    let name = if cfg!(windows) {
-        "background-paste.exe"
-    } else {
-        "background-paste"
-    };
-    let helper = dir.join("hooks").join(name);
+    let helper = dir.join("hooks").join("background-paste");
     if !helper.is_file() {
         return Err("Background capture helper is not configured".into());
     }

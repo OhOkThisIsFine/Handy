@@ -873,18 +873,25 @@ impl ShortcutAction for TranscribeAction {
                                 }
                             }
 
-                            // The user's hook only changes what gets pasted;
-                            // history above keeps the text as produced.
-                            let Some(final_text) = complete_unless_cancelled(
-                                crate::transcription_hook::apply(&ah, processed.final_text),
-                                || rm.was_cancelled_since(cancel_generation),
-                            )
-                            .await
-                            else {
-                                debug!("Transcription operation cancelled during hook");
-                                utils::hide_recording_overlay(&ah);
-                                set_tray_state(&ah, TrayIconState::Idle);
-                                return;
+                            // The recording-scoped output route owns its final text.
+                            // Do not execute the global transcription hook (which may
+                            // be a user-writable executable) on that route. Normal
+                            // dictation retains its existing hook and history behavior.
+                            let final_text = if background_token.is_some() {
+                                processed.final_text
+                            } else {
+                                let Some(text) = complete_unless_cancelled(
+                                    crate::transcription_hook::apply(&ah, processed.final_text),
+                                    || rm.was_cancelled_since(cancel_generation),
+                                )
+                                .await
+                                else {
+                                    debug!("Transcription operation cancelled during hook");
+                                    utils::hide_recording_overlay(&ah);
+                                    set_tray_state(&ah, TrayIconState::Idle);
+                                    return;
+                                };
+                                text
                             };
 
                             if final_text.is_empty() {

@@ -144,15 +144,30 @@ affects the recording with that token; a stop received before a matching start
 does not start recording, and these commands never queue another recording.
 A cold launch does not begin background recording.
 
-The controller must supply a trusted executable at `hooks/background-paste.exe`
-on Windows or `hooks/background-paste` on macOS/Linux, in Handy's app data
-directory. Handy invokes it as `background-paste --deliver-session TOKEN`, writes
-the final UTF-8 transcription to stdin, and waits up to five seconds. The helper
-is responsible for validating the captured target and consuming the token once;
-it returns exit status zero only for successful delivery.
+The controller must validate the captured target and consume the token once.
 
-Only this recording uses the external route; manual keyboard shortcuts and the
-normal toggle CLI retain their configured paste method and auto-submit setting.
+- On Windows, create a local byte-mode named pipe at
+  `\\.\pipe\HandyBackground-TOKEN` with access restricted to the current user.
+  Handy verifies the server process belongs to the same Windows user, opens
+  the pipe with anonymous security quality-of-service (no client impersonation),
+  then sends a four-byte little-endian UTF-8 payload length followed by
+  `TEXT:` and the transcription. Respond with a four-byte little-endian length
+  and the UTF-8 string `DELIVERED` only after successful delivery. The payload
+  is limited to 64 KiB. No executable is launched by Handy on Windows, including
+  when Handy is elevated.
+- On macOS/Linux, install a trusted executable at `hooks/background-paste` in
+  Handy's app data directory. Handy invokes it with `--deliver-session TOKEN`,
+  writes the final UTF-8 transcription to stdin, and expects exit status zero
+  only after successful delivery. The executable route is disabled when
+  running as root or setuid.
+
+Both routes have a five-second delivery deadline. Use a fresh random token for
+each recording; this is an integration between processes trusted by the same
+local user, not a security boundary against that user's other processes.
+
+Only this recording uses the external route, bypassing the global transcription
+hook, native paste and native auto-submit. Manual keyboard shortcuts and the
+normal toggle CLI retain their configured hook, paste method and auto-submit setting.
 If the external helper is absent, fails, or times out, Handy reports paste
 failure rather than inserting text into whichever window is currently focused.
 The helper, not Handy, decides how to deliver or submit to the captured target.
