@@ -844,6 +844,29 @@ mod tests {
     }
 
     #[test]
+    fn background_delivery_keeps_coordinator_busy_until_pipeline_drains() {
+        let mut state = CoordinatorState::new();
+        let a = "0123456789abcdef0123456789abcdef".to_string();
+        let b = "fedcba9876543210fedcba9876543210".to_string();
+        let now = Instant::now();
+        assert!(matches!(
+            state.on_background_input(a.clone(), true, now),
+            Some(Effect::Start { .. })
+        ));
+        assert!(matches!(
+            state.on_background_input(a, false, now),
+            Some(Effect::Stop { .. })
+        ));
+        assert!(state.on_input(ptt_input(true), now).is_none());
+        assert!(state.on_background_input(b, true, now).is_none());
+        assert!(matches!(state.stage, Stage::Processing));
+        assert!(matches!(
+            state.on_processing_finished(),
+            Some(Effect::Start { binding_id, .. }) if binding_id == "transcribe"
+        ));
+    }
+
+    #[test]
     fn background_cannot_stop_manual_recording() {
         let mut state = CoordinatorState::new();
         let now = Instant::now();

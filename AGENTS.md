@@ -131,7 +131,7 @@ Settings are stored using Tauri's store plugin with reactive updates:
 
 ### Single Instance Architecture
 
-The app enforces single instance behavior — launching when already running brings the settings window to front rather than creating a new process. Remote control flags (`--toggle-transcription`, etc.) work by launching a second instance that sends args to the running instance via `tauri_plugin_single_instance`, then exits. If Handy isn't running, the toggle flags start it and begin recording; `--cancel` does nothing.
+The app enforces single instance behavior — launching when already running brings the settings window to front rather than creating a new process. Remote control flags (`--toggle-transcription`, etc.) work by launching a second instance that sends args to the running instance via `tauri_plugin_single_instance`, then exits. If Handy isn't running, the toggle flags start it and begin recording; `--cancel` does nothing. Token-bound background start/stop commands only act on an already-running instance, never queue a recording, and select an external output route for that recording alone.
 
 ## Error notices
 
@@ -203,14 +203,16 @@ Handy supports command-line parameters on all platforms for integration with scr
 
 **Implementation:** `cli.rs` (definitions), `main.rs` (parsing), `lib.rs` (applying), `signal_handle.rs` (shared logic)
 
-| Flag                     | Description                                                                             |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| `--toggle-transcription` | Toggle recording on/off; starts it if Handy isn't running                               |
-| `--toggle-post-process`  | Toggle recording with post-processing on/off                                            |
-| `--cancel`               | Cancel the current operation on a running instance                                      |
-| `--start-hidden`         | Launch without showing the main window (honored even with `--no-tray`)                  |
-| `--no-tray`              | Launch without system tray (closing the window quits; on macOS Handy stays in the Dock) |
-| `--debug`                | Enable debug mode with verbose (Trace) logging                                          |
+| Flag                                     | Description                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `--toggle-transcription`                 | Toggle recording on/off; starts it if Handy isn't running                               |
+| `--toggle-post-process`                  | Toggle recording with post-processing on/off                                            |
+| `--start-background-transcription TOKEN` | Start an external-route recording on an idle running instance                           |
+| `--stop-background-transcription TOKEN`  | Stop only the corresponding external-route recording                                    |
+| `--cancel`                               | Cancel the current operation on a running instance                                      |
+| `--start-hidden`                         | Launch without showing the main window (honored even with `--no-tray`)                  |
+| `--no-tray`                              | Launch without system tray (closing the window quits; on macOS Handy stays in the Dock) |
+| `--debug`                                | Enable debug mode with verbose (Trace) logging                                          |
 
 **Key design decisions:**
 

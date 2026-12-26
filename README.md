@@ -154,7 +154,8 @@ The controller must validate the captured target and consume the token once.
   `TEXT:` and the transcription. Respond with a four-byte little-endian length
   and the UTF-8 string `DELIVERED` only after successful delivery. The payload
   is limited to 64 KiB. No executable is launched by Handy on Windows, including
-  when Handy is elevated.
+  when Handy is elevated. Handy verifies the server user, not a specific
+  executable or integrity level; the controller must qualify its own endpoint.
 - On macOS/Linux, install a trusted executable at `hooks/background-paste` in
   Handy's app data directory. Handy invokes it with `--deliver-session TOKEN`,
   writes the final UTF-8 transcription to stdin, and expects exit status zero
@@ -164,6 +165,8 @@ The controller must validate the captured target and consume the token once.
 Both routes have a five-second delivery deadline. Use a fresh random token for
 each recording; this is an integration between processes trusted by the same
 local user, not a security boundary against that user's other processes.
+After dispatch, a cancellation, timeout, or lost acknowledgment can leave
+delivery uncertain. Do not retry that token or automatically re-submit.
 
 Only this recording uses the external route, bypassing the global transcription
 hook, native paste and native auto-submit. Manual keyboard shortcuts and the

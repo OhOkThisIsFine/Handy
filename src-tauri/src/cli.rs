@@ -20,13 +20,13 @@ pub struct CliArgs {
     /// Start a specifically captured external background dictation.
     #[arg(long, value_name = "TOKEN", value_parser = crate::background_route::parse_token,
           conflicts_with_all = ["stop_background_transcription", "toggle_transcription",
-                                "toggle_post_process", "cancel", "transcribe_file"])]
+                                "toggle_post_process", "cancel", "transcribe_file", "list_devices", "list_models"])]
     pub start_background_transcription: Option<String>,
 
     /// Stop only the matching captured background dictation.
     #[arg(long, value_name = "TOKEN", value_parser = crate::background_route::parse_token,
           conflicts_with_all = ["start_background_transcription", "toggle_transcription",
-                                "toggle_post_process", "cancel", "transcribe_file"])]
+                                "toggle_post_process", "cancel", "transcribe_file", "list_devices", "list_models"])]
     pub stop_background_transcription: Option<String>,
 
     /// Toggle transcription with post-processing on/off (sent to the running

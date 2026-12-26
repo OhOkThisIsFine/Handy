@@ -906,7 +906,8 @@ impl ShortcutAction for TranscribeAction {
                                 let session = RECORDING_SESSION.load(Ordering::SeqCst);
                                 // Off the main thread: paste sleeps between steps, and a
                                 // paste into Handy's own windows needs the main thread free.
-                                std::thread::Builder::new()
+                                let wait_for_delivery = background_token.is_some();
+                                let paste_thread = std::thread::Builder::new()
                                     .name("paste".into())
                                     .spawn(move || {
                                         if rm_for_paste.was_cancelled_since(cancel_generation) {
@@ -1012,9 +1013,19 @@ impl ShortcutAction for TranscribeAction {
                                             sample_count,
                                             stop_time,
                                         );
-                                    })
-                                    .map(|_| ())
-                                    .unwrap_or_else(|e| {
+                                    });
+                                match paste_thread {
+                                    // Keep the pipeline guard alive until external delivery
+                                    // acknowledges or fails. A queued manual press must not
+                                    // supersede a valid token while its output is in flight.
+                                    Ok(thread) if wait_for_delivery => {
+                                        let _ = tauri::async_runtime::spawn_blocking(move || {
+                                            thread.join()
+                                        })
+                                        .await;
+                                    }
+                                    Ok(_) => {} // Native paste retains its asynchronous drain.
+                                    Err(e) => {
                                         error!("Failed to start the paste thread: {:?}", e);
                                         utils::hide_recording_overlay(&ah);
                                         set_tray_state(&ah, TrayIconState::Idle);
@@ -1024,7 +1035,8 @@ impl ShortcutAction for TranscribeAction {
                                             sample_count,
                                             stop_time,
                                         );
-                                    });
+                                    }
+                                }
                             }
                         }
                         Err(err) => {

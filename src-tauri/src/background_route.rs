@@ -35,46 +35,29 @@ pub fn token_from_binding(id: &str) -> Option<&str> {
 }
 
 /// Single-instance callback receives argv, not the original parsed CliArgs.
-/// Recognize both separated and equals form, and reject ambiguous commands.
+/// Detect the background route, then reuse the main CLI parser and its conflicts.
 pub fn parse_forwarded(args: &[String]) -> Option<Result<(String, bool), String>> {
-    let mut found = None;
-    for (index, arg) in args.iter().enumerate() {
-        for (flag, start) in [(START, true), (STOP, false)] {
-            let token = if arg == flag {
-                args.get(index + 1).map(String::as_str)
-            } else if let Some(value) = arg.strip_prefix(flag).and_then(|v| v.strip_prefix('=')) {
-                Some(value)
-            } else {
-                continue;
-            };
-            if found.is_some() {
-                return Some(Err("only one background command is permitted".into()));
-            }
-            found = Some(
-                token
-                    .ok_or_else(|| "missing capture token".to_string())
-                    .and_then(parse_token)
-                    .map(|token| (token, start)),
-            );
-        }
-    }
-    if found.is_some()
-        && args.iter().any(|a| {
-            matches!(
-                a.as_str(),
-                "--toggle-transcription"
-                    | "--toggle-post-process"
-                    | "--cancel"
-                    | "--transcribe-file"
-                    | "-f"
-            )
+    use clap::Parser;
+    if !args.iter().skip(1).any(|arg| {
+        [START, STOP].iter().any(|flag| {
+            arg.as_str() == *flag || arg.strip_prefix(*flag).is_some_and(|v| v.starts_with('='))
         })
-    {
-        return Some(Err(
-            "background command cannot be combined with a normal recording command".into(),
-        ));
+    }) {
+        return None;
     }
-    found
+    Some(
+        crate::cli::CliArgs::try_parse_from(args)
+            .map_err(|_| "Malformed background transcription command".to_string())
+            .and_then(|cli| {
+                cli.start_background_transcription
+                    .map(|token| (token, true))
+                    .or_else(|| {
+                        cli.stop_background_transcription
+                            .map(|token| (token, false))
+                    })
+                    .ok_or_else(|| "Missing background transcription command".to_string())
+            }),
+    )
 }
 
 /// Deliver only to the recording's explicitly selected external route.
@@ -178,6 +161,23 @@ mod tests {
         assert!(parse_forwarded(&args(&["handy", START, "bad"]))
             .unwrap()
             .is_err());
+        for conflicting in ["--list-models", "--list-devices", "--cancel"] {
+            assert!(
+                parse_forwarded(&args(&["handy", START, token, conflicting]))
+                    .unwrap()
+                    .is_err()
+            );
+        }
+        assert!(
+            parse_forwarded(&args(&["handy", START, token, START, token]))
+                .unwrap()
+                .is_err()
+        );
+        assert!(
+            parse_forwarded(&args(&["handy", START, token, "-ffile.wav"]))
+                .unwrap()
+                .is_err()
+        );
         assert!(parse_forwarded(&args(&["handy", "--toggle-transcription"])).is_none());
         assert_eq!(
             parse_forwarded(&vec!["handy".to_string(), format!("{STOP}={token}")])
