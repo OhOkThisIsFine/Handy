@@ -499,6 +499,10 @@
         "description": "Iniciar sem abrir a janela.",
         "needsTray": "Requer o ícone na bandeja do sistema. Sem ele, fechar a janela encerra o Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Solicitar sempre acesso de administrador",
+        "description": "O Windows pedirá autorização na próxima abertura. Se recusada, o Handy funciona normalmente. Ignorado quando scripts externos ou hooks de transcrição estão configurados. Processos filhos podem herdar os privilégios."
+      },
       "autostart": {
         "label": "Iniciar na Inicialização",
         "description": "Iniciar automaticamente o Handy quando você fizer login no seu computador."

@@ -499,6 +499,10 @@
         "description": "Uruchom bez otwierania okna.",
         "needsTray": "Wymaga ikony w zasobniku systemowym. Bez niej zamknięcie okna zamyka Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Zawsze proś o dostęp administratora",
+        "description": "Przy następnym uruchomieniu Windows poprosi o zgodę. W razie odmowy Handy działa normalnie. Pomijane, gdy skonfigurowano skrypty zewnętrzne lub hooki transkrypcji. Procesy potomne mogą dziedziczyć uprawnienia."
+      },
       "autostart": {
         "label": "Uruchamiaj przy starcie",
         "description": "Automatycznie uruchamiaj Handy po zalogowaniu."

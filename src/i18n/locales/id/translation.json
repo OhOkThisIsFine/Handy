@@ -499,6 +499,10 @@
         "description": "Jalankan tanpa membuka jendela.",
         "needsTray": "Memerlukan ikon baki sistem. Tanpanya, menutup jendela akan menutup Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Selalu minta akses administrator",
+        "description": "Minta persetujuan Windows pada peluncuran berikutnya. Jika ditolak, Handy berjalan seperti biasa. Tidak diminta jika skrip eksternal atau hook transkripsi dikonfigurasi. Proses anak dapat mewarisi hak administrator."
+      },
       "autostart": {
         "label": "Jalankan saat Komputer Dinyalakan",
         "description": "Mulai Handy secara otomatis saat Anda masuk ke komputer."

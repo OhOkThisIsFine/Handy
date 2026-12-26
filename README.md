@@ -167,6 +167,25 @@ If you switch between a MacBook keyboard and an external one, pick a shortcut bu
 
 Windows doesn't let Handy paste into apps that are running as administrator, so Handy shows an error and the transcript is saved in History. With the Handy Keys keyboard implementation, the shortcut also won't work while an administrator app is focused. This is expected. To use Handy with these apps, run Handy as administrator too.
 
+On Windows, **Advanced Settings → Always request administrator access** is
+an opt-in for normal desktop launches by users with a split administrator
+access token. Save the setting, quit Handy fully, and launch it again. Windows
+shows its standard UAC prompt; declining or an unavailable prompt leaves Handy
+running normally. Already elevated Handy and standard-user accounts do not
+request elevation. The setting does not elevate an existing process, bypass
+UAC, or guarantee elevation during launch at login. Leave it off unless needed.
+Command-line recording controls and headless tools do not request elevation;
+clients sending commands to elevated Handy may need the same integrity level.
+Reopening the settings from a normal shortcut may also fail when Handy is
+already elevated; use the running application's tray menu or an explicit
+Windows Run as administrator launch instead. Only approve the prompt for your
+own account and a trustworthy Handy installation (including its portable
+files). Elevation under another account is not supported; no profiles or
+credentials are copied. Handy skips automatic requests if a transcription
+hook exists or the external-script paste method is selected. If you run an
+application as administrator, its child processes can inherit those rights;
+do not configure untrusted scripts or hooks while elevated.
+
 ### Linux Notes
 
 **Installing the RPM (Fedora, openSUSE):**

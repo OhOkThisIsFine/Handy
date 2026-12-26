@@ -499,6 +499,10 @@
         "description": "Indítás az ablak megnyitása nélkül.",
         "needsTray": "Ehhez a tálcaikon szükséges. Nélküle az ablak bezárásakor a Handy kilép."
       },
+      "alwaysRequestAdmin": {
+        "label": "Mindig kérjen rendszergazdai hozzáférést",
+        "description": "A következő indításkor a Windows engedélyt kér. Elutasítás esetén a Handy normál módban fut. Külső szkript vagy átírási hook esetén nincs kérés. A gyermekfolyamatok örökölhetik a jogokat."
+      },
       "autostart": {
         "label": "Automatikus indítás",
         "description": "A Handy automatikus indítása, amikor bejelentkezel a számítógépedre."

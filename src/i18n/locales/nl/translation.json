@@ -499,6 +499,10 @@
         "description": "Starten zonder het venster te openen.",
         "needsTray": "Vereist het pictogram in het systeemvak. Zonder pictogram wordt Handy afgesloten wanneer je het venster sluit."
       },
+      "alwaysRequestAdmin": {
+        "label": "Altijd beheerderstoegang aanvragen",
+        "description": "Vraag Windows bij de volgende start om toestemming. Bij weigering werkt Handy normaal. Bij externe scripts of transcriptiehooks wordt dit overgeslagen. Onderliggende processen kunnen beheerdersrechten erven."
+      },
       "autostart": {
         "label": "Starten bij opstarten",
         "description": "Handy automatisch starten zodra je inlogt op je computer."

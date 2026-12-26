@@ -499,6 +499,10 @@
         "description": "Start uden at åbne vinduet.",
         "needsTray": "Kræver ikonet i systembakken. Uden det afslutter Handy, når vinduet lukkes."
       },
+      "alwaysRequestAdmin": {
+        "label": "Anmod altid om administratoradgang",
+        "description": "Bed Windows om tilladelse ved næste start. Ved afslag kører Handy normalt. Der anmodes ikke ved et eksternt script eller transskriptionshook. Underprocesser kan arve rettighederne."
+      },
       "autostart": {
         "label": "Start ved opstart",
         "description": "Start Handy automatisk, når du logger ind på din computer."

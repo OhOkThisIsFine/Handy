@@ -17,6 +17,8 @@ import { HistoryLimit } from "../HistoryLimit";
 import { RecordingRetentionPeriodSelector } from "../RecordingRetentionPeriod";
 import { ExperimentalToggle } from "../ExperimentalToggle";
 import { useSettings } from "../../../hooks/useSettings";
+import { useOsType } from "../../../hooks/useOsType";
+import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { KeyboardImplementationSelector } from "../debug/KeyboardImplementationSelector";
 import { VoiceActivityDetection } from "../VoiceActivityDetection";
 import { LongFormChunking } from "../LongFormChunking";
@@ -29,7 +31,8 @@ import { VadBackendSelector } from "../VadBackendSelector";
 
 export const AdvancedSettings: React.FC = () => {
   const { t } = useTranslation();
-  const { getSetting } = useSettings();
+  const { getSetting, updateSetting, isUpdating } = useSettings();
+  const osType = useOsType();
   const experimentalEnabled = getSetting("experimental_enabled") || false;
 
   return (
@@ -37,6 +40,19 @@ export const AdvancedSettings: React.FC = () => {
       <SettingsGroup title={t("settings.advanced.groups.app")}>
         <StartHidden descriptionMode="tooltip" grouped={true} />
         <AutostartToggle descriptionMode="tooltip" grouped={true} />
+        {osType === "windows" && (
+          <ToggleSwitch
+            checked={getSetting("always_request_admin") ?? false}
+            onChange={(enabled) =>
+              updateSetting("always_request_admin", enabled)
+            }
+            isUpdating={isUpdating("always_request_admin")}
+            label={t("settings.advanced.alwaysRequestAdmin.label")}
+            description={t("settings.advanced.alwaysRequestAdmin.description")}
+            descriptionMode="tooltip"
+            grouped={true}
+          />
+        )}
         <ShowTrayIcon descriptionMode="tooltip" grouped={true} />
         <ShowOverlay descriptionMode="tooltip" grouped={true} />
         <ModelUnloadTimeoutSetting descriptionMode="tooltip" grouped={true} />

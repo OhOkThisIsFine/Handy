@@ -499,6 +499,10 @@
         "description": "Pencereyi açmadan başlat.",
         "needsTray": "Sistem tepsisi simgesi gerekir. Simge olmadan pencere kapatılınca Handy kapanır."
       },
+      "alwaysRequestAdmin": {
+        "label": "Her zaman yönetici erişimi iste",
+        "description": "Sonraki başlatmada Windows onay ister. Reddedilirse Handy normal çalışır. Harici betikler veya transkripsiyon kancaları yapılandırılmışsa atlanır. Alt süreçler yönetici izinlerini devralabilir."
+      },
       "autostart": {
         "label": "Başlangıçta Çalıştır",
         "description": "Bilgisayara giriş yaptığınızda Handy otomatik olarak başlatılır."

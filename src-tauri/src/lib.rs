@@ -27,6 +27,8 @@ mod secure_input;
 mod settings;
 mod shortcut;
 mod signal_handle;
+#[cfg(any(windows, test))]
+mod startup_admin;
 mod system_languages;
 mod transcription_coordinator;
 mod transcription_hook;
@@ -683,6 +685,13 @@ pub fn run(cli_args: CliArgs) {
 
     // Detect portable mode before anything else
     portable::init();
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let startup_admin_note = match startup_admin::request(&cli_args, &context.config().identifier) {
+        Ok(true) => return,
+        Ok(false) => None,
+        Err(reason) => Some(reason),
+    };
 
     // Parse console logging directives from RUST_LOG, falling back to info-level logging
     // when the variable is unset
@@ -700,6 +709,7 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_theme_setting,
             shortcut::change_start_hidden_setting,
             shortcut::change_autostart_setting,
+            shortcut::change_always_request_admin_setting,
             shortcut::change_translate_to_english_setting,
             shortcut::change_selected_language_setting,
             shortcut::change_spoken_languages_setting,
@@ -953,6 +963,10 @@ pub fn run(cli_args: CliArgs) {
         .manage(cli_args.clone())
         .manage(notices::NoticeStore::default())
         .setup(move |app| {
+            #[cfg(windows)]
+            if let Some(reason) = startup_admin_note {
+                log::warn!("{reason}");
+            }
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, HANDY_KEEP_VULKAN_IMPLICIT_LAYERS={}",
@@ -1188,7 +1202,7 @@ pub fn run(cli_args: CliArgs) {
             _ => {}
         })
         .invoke_handler(invoke_handler)
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application");
 
     // Must sit between build() and run(): see the doc comment.

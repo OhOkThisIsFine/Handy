@@ -499,6 +499,10 @@
         "description": "Khởi động mà không mở cửa sổ.",
         "needsTray": "Cần biểu tượng khay hệ thống. Nếu không có, đóng cửa sổ sẽ thoát Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Luôn yêu cầu quyền quản trị viên",
+        "description": "Windows sẽ yêu cầu xác nhận khi khởi chạy lần tới. Nếu từ chối, Handy vẫn chạy bình thường. Bỏ qua nếu đã cấu hình tập lệnh bên ngoài hoặc hook phiên âm. Tiến trình con có thể kế thừa quyền quản trị."
+      },
       "autostart": {
         "label": "Khởi động cùng hệ thống",
         "description": "Tự động khởi động Handy khi bạn đăng nhập vào máy tính."

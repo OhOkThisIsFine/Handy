@@ -499,6 +499,10 @@
         "description": "Démarrer sans ouvrir la fenêtre.",
         "needsTray": "Nécessite l'icône de la zone de notification. Sans elle, fermer la fenêtre quitte Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Toujours demander les droits administrateur",
+        "description": "Windows demandera votre accord au prochain lancement. En cas de refus, Handy fonctionne normalement. La demande est ignorée si des scripts externes ou des hooks de transcription sont configurés. Les processus enfants peuvent hériter de ces droits."
+      },
       "autostart": {
         "label": "Lancer au démarrage",
         "description": "Démarrer automatiquement Handy lorsque vous vous connectez à votre ordinateur."

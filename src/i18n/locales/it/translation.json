@@ -499,6 +499,10 @@
         "description": "Avvia senza aprire la finestra.",
         "needsTray": "Richiede l'icona nell'area di notifica. Senza, chiudere la finestra chiude Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Richiedi sempre accesso come amministratore",
+        "description": "Al prossimo avvio Windows chiederà il consenso. Se rifiutato, Handy funziona normalmente. La richiesta viene saltata se sono configurati script esterni o hook di trascrizione. I processi figli possono ereditare i privilegi."
+      },
       "autostart": {
         "label": "Avvia all'Accensione",
         "description": "Avvia Handy automaticamente quando accedi al computer."

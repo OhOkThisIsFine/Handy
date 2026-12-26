@@ -499,6 +499,10 @@
         "description": "啟動時不開啟視窗。",
         "needsTray": "需要系統匣圖示。沒有系統匣圖示時，關閉視窗會結束 Handy。"
       },
+      "alwaysRequestAdmin": {
+        "label": "一律要求系統管理員權限",
+        "description": "下次正常啟動時要求 Windows 授權。若拒絕，Handy 仍會正常執行。 已設定外部指令碼或轉錄掛鉤時會略過要求。子程序可能繼承系統管理員權限。"
+      },
       "autostart": {
         "label": "開機啟動",
         "description": "登入電腦時自動啟動 Handy"

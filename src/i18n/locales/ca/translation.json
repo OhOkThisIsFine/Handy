@@ -499,6 +499,10 @@
         "description": "Inicia sense obrir la finestra.",
         "needsTray": "Cal la icona de la safata del sistema. Sense ella, tancar la finestra surt de Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Sol·licita sempre accés d’administrador",
+        "description": "Demana permís al Windows en el proper inici. Si el denegues, Handy funcionarà normalment. No es demana si s’utilitza un script extern o un ganxo de transcripció. Els processos fills poden heretar els permisos."
+      },
       "autostart": {
         "label": "Inicia en entrar a la sessió",
         "description": "Inicia automàticament el Handy quan entreu a la sessió de l'ordinador."

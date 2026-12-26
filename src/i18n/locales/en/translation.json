@@ -499,6 +499,10 @@
         "description": "Launch without opening the window.",
         "needsTray": "Needs the tray icon. Without it, closing the window quits Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Always request administrator access",
+        "description": "Request Windows administrator consent on the next normal launch. If declined, Handy runs normally. Skipped when external scripts or transcription hooks are configured. Child processes can inherit administrator access."
+      },
       "autostart": {
         "label": "Launch on Startup",
         "description": "Automatically start Handy when you log in to your computer."

@@ -499,6 +499,10 @@
         "description": "Starten, ohne das Fenster zu öffnen.",
         "needsTray": "Erfordert das Symbol im Systembereich. Ohne das Symbol wird Handy beim Schließen des Fensters beendet."
       },
+      "alwaysRequestAdmin": {
+        "label": "Immer Administratorzugriff anfordern",
+        "description": "Bei der nächsten Ausführung fragt Windows nach Zustimmung. Bei Ablehnung läuft Handy normal. Bei externen Skripten oder Transkriptions-Hooks wird nicht angefragt. Kindprozesse können Administratorrechte erben."
+      },
       "autostart": {
         "label": "Beim Start ausführen",
         "description": "Handy automatisch beim Anmelden starten."

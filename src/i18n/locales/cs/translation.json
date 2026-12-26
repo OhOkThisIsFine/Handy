@@ -499,6 +499,10 @@
         "description": "Spustit bez otevření okna.",
         "needsTray": "Vyžaduje ikonu v oznamovací oblasti. Bez ní zavření okna ukončí Handy."
       },
+      "alwaysRequestAdmin": {
+        "label": "Vždy žádat práva správce",
+        "description": "Při příštím spuštění požádá Windows o potvrzení. Při odmítnutí poběží Handy normálně. Při externím skriptu nebo transkripčním hooku se práva nevyžadují. Podřízené procesy mohou práva zdědit."
+      },
       "autostart": {
         "label": "Spouštět při startu",
         "description": "Automaticky spustit Handy po přihlášení do počítače."
